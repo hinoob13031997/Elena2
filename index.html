@@ -27,7 +27,7 @@ footer{padding:20px;text-align:center;color:#597468;font-size:13px}
 @media print{header,.nav,.bar,.teacher.controls,.actions{display:none}.panel{box-shadow:none;border:1px solid #ddd}body{background:white}}
 </style></head>
 <body><header><b>ЛОГОПЕДИЧЕСКАЯ МАСТЕРСКАЯ</b><button type="button" id="mode">Режим ребёнка</button></header>
-<main><span class="pill">ТМНР · вариант 2 · демонстрационная версия</span><h1>От звука к общению</h1>
+<main><span class="pill">ТМНР · вариант 2 · версия 1.2 · звук</span><h1>От звука к общению</h1>
 <p class="teacher">20 заданий в 10 разделах. Ребёнок может отвечать взглядом, жестом, прикосновением, звуком или речью. Уровень сложности выбирает педагог.</p>
 <nav class="nav teacher" id="nav" aria-label="Разделы пособия"></nav>
 <section class="panel"><div class="muted" id="count"></div><h2 id="title"></h2>
@@ -53,13 +53,14 @@ function loadVoices(){
  for(const v of speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("ru")))select.add(new Option(v.name,v.voiceURI));
  if([...select.options].some(o=>o.value===old))select.value=old;
 }
+let activeUtterance=null;
 function say(text){
  if(!("speechSynthesis" in window)){el("feedback").textContent+=" · Озвучивание недоступно";return}
  const voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("ru"));
  const voice=voices.find(v=>v.voiceURI===el("voice").value)||voices.find(v=>/milena|irina|anna|svetlana|tatyana|female/i.test(v.name))||voices[0];
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";if(voice)u.voice=voice;
- u.rate=Number(el("rate").value);u.volume=Number(el("volume").value);speechSynthesis.speak(u);
+ if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);activeUtterance=u;u.lang="ru-RU";if(el("voice").value&&voice)u.voice=voice;
+ u.rate=Number(el("rate").value);u.volume=Number(el("volume").value);u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")el("feedback").textContent+=" · Ошибка звука: "+e.error;};speechSynthesis.resume();speechSynthesis.speak(u);
 }
 function cardText(t,c){
  const l=Number(el("level").value);
@@ -75,7 +76,7 @@ if("speechSynthesis" in window){loadVoices();speechSynthesis.addEventListener("v
 el("cardAudio").addEventListener("change",()=>{if(!el("cardAudio").checked&&"speechSynthesis" in window)speechSynthesis.cancel()});
 function render(){
  const t=tasks[index];
- if("speechSynthesis" in window)speechSynthesis.cancel();
+ if("speechSynthesis" in window&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();
  el("cardAudio").disabled=t.sectionIndex===0;
  el("cardAudio").parentElement.title=t.sectionIndex===0?"Отключено в заданиях на слуховое внимание":"";
  el("count").textContent=t.section+" · задание "+(index+1)+" из "+tasks.length;
