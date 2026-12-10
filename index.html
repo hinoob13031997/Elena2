@@ -33,7 +33,7 @@ footer{padding:20px;text-align:center;color:#597468;font-size:13px}
 <section class="panel"><div class="muted" id="count"></div><h2 id="title"></h2>
 <p id="desc" class="teacher instruction"></p>
 <div class="controls teacher"><label for="level">Уровень задания:</label><select id="level"><option value="0">1 · выбор / жест</option><option value="1">2 · слово / фраза</option><option value="2">3 · диалог</option></select>
-<button type="button" id="speak">🔊 Озвучить задание</button></div>
+<button type="button" id="speak">🔊 Озвучить задание</button><label><input type="checkbox" id="cardAudio" checked> Озвучивать картинки</label><label>Громкость <input id="volume" type="range" min="0" max="1" step="0.1" value="0.6"></label><label>Темп <select id="rate"><option value="0.75">Медленно</option><option value="0.9" selected>Спокойно</option><option value="1">Обычный</option></select></label><label>Голос <select id="voice"><option value="">Русский (автоматически)</option></select></label></div>
 <p id="task" role="status"></p><div id="cards" class="cards" role="group" aria-label="Выберите карточку"></div>
 <p id="feedback" aria-live="polite"></p>
 <div class="bar"><button type="button" id="prev">← Назад</button><button type="button" id="reset">Сбросить выбор</button><button type="button" id="next" class="primary">Далее →</button></div></section>
@@ -46,8 +46,38 @@ const pictures={"колокольчик":"🔔","барабан":"🥁","клю�
 const tasks=sections.flatMap((section,sectionIndex)=>section[1].map((item,taskIndex)=>({sectionIndex,taskIndex,section:section[0],title:item[0],description:item[1],choices:item[2],levels:item.slice(3)})));
 const el=id=>document.getElementById(id);
 let index=0;
+function loadVoices(){
+ if(!("speechSynthesis" in window))return;
+ const select=el("voice"), old=select.value;
+ select.replaceChildren(new Option("Русский (автоматически)",""));
+ for(const v of speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("ru")))select.add(new Option(v.name,v.voiceURI));
+ if([...select.options].some(o=>o.value===old))select.value=old;
+}
+function say(text){
+ if(!("speechSynthesis" in window)){el("feedback").textContent+=" · Озвучивание недоступно";return}
+ const voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("ru"));
+ const voice=voices.find(v=>v.voiceURI===el("voice").value)||voices.find(v=>/milena|irina|anna|svetlana|tatyana|female/i.test(v.name))||voices[0];
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";if(voice)u.voice=voice;
+ u.rate=Number(el("rate").value);u.volume=Number(el("volume").value);speechSynthesis.speak(u);
+}
+function cardText(t,c){
+ const l=Number(el("level").value);
+ if(t.sectionIndex===1){const sounds={"кошка":"Мяу-мяу","собака":"Ав-ав","корова":"Му-у","машина":"Би-би","поезд":"Ту-ту","часы":"Тик-так"};if(sounds[c])return c+". "+sounds[c];}
+ if(c==="помощь")return "Помоги мне";
+ if(c==="пауза")return "Хочу отдохнуть";
+ if(t.sectionIndex===3&&l>0){const phrases={"вода":"Я хочу воды","сок":"Я хочу сок","чай":"Я хочу чай","книга":"Я хочу почитать","мяч":"Я хочу поиграть в мяч","музыка":"Я хочу послушать музыку"};return phrases[c]||c;}
+ if(t.sectionIndex===4&&l>0){if(c==="да")return "Да, хочу";if(c==="нет")return "Нет, не хочу";}
+ if(t.sectionIndex===7&&t.taskIndex===0&&l>0){if(c==="мяч")return l===2?"Дай мне мяч, пожалуйста":"Дай мяч";if(c==="книга")return l===2?"Дай мне книгу, пожалуйста":"Дай книгу";}
+ return c;
+}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.addEventListener("voiceschanged",loadVoices);}
+el("cardAudio").addEventListener("change",()=>{if(!el("cardAudio").checked&&"speechSynthesis" in window)speechSynthesis.cancel()});
 function render(){
  const t=tasks[index];
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ el("cardAudio").disabled=t.sectionIndex===0;
+ el("cardAudio").parentElement.title=t.sectionIndex===0?"Отключено в заданиях на слуховое внимание":"";
  el("count").textContent=t.section+" · задание "+(index+1)+" из "+tasks.length;
  el("title").textContent=t.title;
  el("desc").textContent=t.description;
@@ -63,6 +93,7 @@ function render(){
     for(const node of el("cards").children){node.classList.remove("picked");node.setAttribute("aria-pressed","false")}
     button.classList.add("picked");button.setAttribute("aria-pressed","true");
     el("feedback").textContent="Выбрано: "+choice;
+    if(el("cardAudio").checked && t.sectionIndex!==0) say(cardText(t,choice));
   });
   button.setAttribute("aria-pressed","false");el("cards").append(button);
  }
@@ -84,9 +115,7 @@ el("mode").addEventListener("click",()=>{
  el("mode").textContent=active?"Режим педагога":"Режим ребёнка";
 });
 el("speak").addEventListener("click",()=>{
- if(!("speechSynthesis" in window)){alert("Озвучивание не поддерживается этим браузером.");return}
- speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(el("task").textContent);
- utterance.lang="ru-RU";utterance.rate=.85;speechSynthesis.speak(utterance);
+ say(el("task").textContent);
 });
 el("save").addEventListener("click",()=>{
  const t=tasks[index];
