@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>От звука к общению — интерактивное пособие</title>
+<style>
+:root{--ink:#1f3a32;--muted:#60766a;--green:#276d53;--cream:#f6f7f2;--line:#dce7df}*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:18px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select,textarea{font:inherit}button{cursor:pointer;touch-action:manipulation}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px max(16px,calc((100vw - 1060px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+header b{font-size:14px;letter-spacing:.08em}main{max-width:1060px;margin:auto;padding:20px}
+h1{font-size:clamp(30px,5vw,49px);line-height:1.15;margin:6px 0 12px}h2{font-size:clamp(25px,3vw,34px);line-height:1.2;margin:8px 0}p{margin:10px 0}
+.pill{display:inline-block;background:#e6efe7;border-radius:20px;color:#356951;padding:4px 12px;font-size:14px;font-weight:650}
+.panel{background:#fff;border-radius:24px;padding:24px;margin-top:18px;box-shadow:0 6px 26px #2041310b}
+.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:18px}
+button,select{border:1px solid #b9d1c2;border-radius:14px;padding:12px 15px;background:#fff;color:var(--ink)}
+button:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e6ae4b;outline-offset:3px}
+.nav button{text-align:left;font-size:15px;min-height:60px}.nav button.active,.primary{background:var(--green);color:white;border-color:var(--green)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.controls label{font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin:20px 0}
+.pic{min-height:210px;border:2px solid #e0ebe3;background:#f9fbf8;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:clamp(18px,2.4vw,25px);font-weight:650}
+.pic .drawing{font-size:clamp(64px,11vw,105px);line-height:1.25;filter:drop-shadow(0 6px 3px #8aa99422)}.pic.picked{background:#e8f4ea;border:4px solid var(--green)}
+.bar{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}.bar button{min-width:105px}#feedback{font-weight:700;color:var(--green);min-height:1.5em}
+.muted{color:var(--muted);font-size:15px}.instruction{background:#eaf1ea;padding:14px 18px;border-radius:16px}
+textarea{width:100%;border:1px solid #b9d1c2;border-radius:14px;padding:12px;min-height:90px;resize:vertical}
+body.child .teacher,body.child .nav{display:none}body.child .pic{min-height:260px}body.child #task{font-size:25px;font-weight:650}
+footer{padding:20px;text-align:center;color:#597468;font-size:13px}
+@media(max-width:600px){header{padding:12px}main{padding:12px}.panel{padding:16px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pic{min-height:170px;padding:8px}.pic .drawing{font-size:60px}.bar{display:grid;grid-template-columns:1fr 1fr}.bar button:last-child{grid-column:span 2}}
+@media print{header,.nav,.bar,.teacher.controls,.actions{display:none}.panel{box-shadow:none;border:1px solid #ddd}body{background:white}}
+</style></head>
+<body><header><b>ЛОГОПЕДИЧЕСКАЯ МАСТЕРСКАЯ</b><button type="button" id="mode">Режим ребёнка</button></header>
+<main><span class="pill">ТМНР · вариант 2 · демонстрационная версия</span><h1>От звука к общению</h1>
+<p class="teacher">20 заданий в 10 разделах. Ребёнок может отвечать взглядом, жестом, прикосновением, звуком или речью. Уровень сложности выбирает педагог.</p>
+<nav class="nav teacher" id="nav" aria-label="Разделы пособия"></nav>
+<section class="panel"><div class="muted" id="count"></div><h2 id="title"></h2>
+<p id="desc" class="teacher instruction"></p>
+<div class="controls teacher"><label for="level">Уровень задания:</label><select id="level"><option value="0">1 · выбор / жест</option><option value="1">2 · слово / фраза</option><option value="2">3 · диалог</option></select>
+<button type="button" id="speak">🔊 Озвучить задание</button></div>
+<p id="task" role="status"></p><div id="cards" class="cards" role="group" aria-label="Выберите карточку"></div>
+<p id="feedback" aria-live="polite"></p>
+<div class="bar"><button type="button" id="prev">← Назад</button><button type="button" id="reset">Сбросить выбор</button><button type="button" id="next" class="primary">Далее →</button></div></section>
+<section class="panel teacher"><h2 style="font-size:22px">Заметки педагога</h2><p class="muted">Отмечайте фактический ответ, степень помощи и устойчивость. Выбор ребёнка не оценивается автоматически как верный или неверный. Для заданий на слух используйте реальные звуки.</p><label for="note">Наблюдение по заданию</label><textarea id="note" placeholder="Например: выбрал жестом; подсказка не потребовалась..."></textarea><div class="actions" style="margin-top:10px"><button type="button" id="save">Скачать заметку</button></div><p class="muted">Записи не передаются на сервер. Перед скачиванием удалите персональные данные, если файл может быть доступен другим людям.</p></section>
+</main><footer>Авторский демонстрационный макет · Без рекламы · Без авторизации · Без передачи данных</footer>
+<script>
+"use strict";
+const sections=[["Слушаю и реагирую",[["Что звучит?","Педагог воспроизводит звук выбранного предмета за ширмой. Не требуйте угадывать по картинке без предъявления звука.",["колокольчик","барабан","ключи"],["Покажи предмет, который звучал.","Назови предмет или обозначь его звуком.","Скажи, что звучало, и сравни звуки."]],["Где звучит?","Педагог перемещает колокольчик справа или слева с учётом слуховых возможностей ребёнка.",["слева","справа"],["Укажи или повернись в сторону звука.","Назови сторону или скажи «тут».","Ответь, откуда доносился звук."]]]],["Повторяю звуки",[["Голоса животных","Покажите животное. Принимайте голос, звук, жест или выбор как ответ.",["кошка","собака","корова"],["Покажи животное и попробуй повторить звук.","Произнеси «мяу», «ав», «му», если можешь.","Назови животное и расскажи, как оно подаёт голос."]],["Звуки вокруг","Смоделируйте звук предмета голосом или настоящим предметом.",["машина","поезд","часы"],["Выбери предмет или обозначь его.","Произнеси «би-би», «ту-ту», «тик-так».","Сравни звуки и скажи, какой предмет звучит."]]]],["Понимаю тебя",[["Дай мне предмет","Используйте реальные предметы. Карточка — дополнительная опора.",["мяч","ложка","чашка"],["Выполни простую просьбу.","Выполни просьбу и назови предмет.","Выполни две последовательные инструкции."]],["Что нужно?","Покажите действие, к которому ребёнок подбирает предмет.",["расчёска","полотенце","ложка"],["Покажи, чем расчёсываются или едят.","Назови предмет.","Объясни, для чего нужен предмет."]]]],["Я хочу",[["Хочу пить","Предложите доступные напитки только при реальной возможности выбора.",["вода","сок","чай"],["Выбери напиток взглядом, жестом или касанием.","Скажи слово или короткую просьбу.","Сформулируй просьбу и ответь на уточнение."]],["Выбираю занятие","После выбора по возможности предоставьте выбранное занятие.",["книга","мяч","музыка"],["Покажи, что хочешь делать.","Назови выбранное занятие.","Объясни свой выбор и договорись о времени."]]]],["Да и нет",[["Хочу — не хочу","Предложите предмет. Отказ — полноценный коммуникативный ответ.",["да","нет"],["Покажи согласие или отказ.","Скажи «да» или «нет», если доступно.","Скажи, что нравится и что не хочется."]],["Нужна помощь?","Дайте возможность попросить помощь без искусственного затруднения.",["помощь","сам","пауза"],["Выбери нужное сообщение.","Скажи «помоги», «сам» или «пауза».","Уточни, какая помощь нужна."]]]],["Мои слова",[["Что в сумке?","Показывайте реальные предметы по одному.",["ключи","телефон","бутылка"],["Соотнеси предмет и изображение.","Назови знакомое слово.","Расскажи, для чего нужен предмет."]],["Что на столе?","Используйте при необходимости реальные продукты.",["яблоко","хлеб","сыр"],["Покажи названный продукт.","Назови продукт.","Расскажи о вкусе или назначении."]]]],["Что делает?",[["Знакомые действия","Покажите действие или разыграйте его с игрушкой.",["пьёт","ест","спит"],["Покажи подходящее действие.","Назови действие.","Составь предложение о действии."]],["Домашние дела","Используйте последовательность бытовых действий.",["моет руки","чистит зубы","вытирает руки"],["Выбери названное действие.","Назови действие доступным способом.","Расскажи, зачем и когда это делают."]]]],["Составляю фразу",[["Моя просьба","Предоставьте настоящий предмет после просьбы; не требуйте точного повторения.",["дай","мяч","книга"],["Выбери то, что хочешь попросить.","Соедини «дай» и название предмета.","Составь вежливую просьбу."]],["Кто что делает?","Педагог показывает человека с книгой и действие чтения.",["человек","читает","книга"],["Покажи, кто или что изображено.","Соедини два слова по смыслу.","Составь предложение «Человек читает книгу»."]]]],["Отвечаю на вопросы",[["Кто? Что?","Задавайте один вопрос за раз. Можно отвечать указанием.",["кошка","мяч","чашка"],["Покажи ответ.","Ответь словом, если доступно.","Ответь предложением."]],["Сначала — потом","Используйте реальные шаги мытья рук, а не только символы.",["мыло","моет руки","вытирает руки"],["Покажи названное действие.","Назови порядок действий.","Расскажи последовательность полностью."]]]],["Общаюсь",[["В магазине","Разыграйте покупку с предметами и игровыми деньгами без давления на речь.",["хлеб","яблоко","сыр"],["Выбери покупку.","Попроси выбранный продукт.","Поздоровайся, попроси продукт, ответь продавцу."]],["Мой день","Поговорите о действительно произошедшем занятии.",["книга","музыка","мяч"],["Покажи, чем занимался.","Назови занятие.","Ответь на вопросы «что?», «с кем?», «понравилось?»."]]]]];
+const pictures={"колокольчик":"🔔","барабан":"🥁","ключи":"🔑","слева":"⬅️","справа":"➡️","кошка":"🐈","собака":"🐕","корова":"🐄","машина":"🚗","поезд":"🚂","часы":"🕰️","мяч":"⚽","ложка":"🥄","чашка":"☕","расчёска":"🪮","полотенце":"🧻","вода":"💧","сок":"🧃","чай":"🍵","книга":"📚","музыка":"🎵","да":"👍","нет":"👎","помощь":"🤝","сам":"🙋","пауза":"⏸️","телефон":"📱","бутылка":"🧴","яблоко":"🍎","хлеб":"🍞","сыр":"🧀","пьёт":"🥤","ест":"🍽️","спит":"🛏️","моет руки":"🧼","чистит зубы":"🪥","вытирает руки":"👐","дай":"🤲","человек":"🧍","читает":"📖","мыло":"🧼"};
+const tasks=sections.flatMap((section,sectionIndex)=>section[1].map((item,taskIndex)=>({sectionIndex,taskIndex,section:section[0],title:item[0],description:item[1],choices:item[2],levels:item.slice(3)})));
+const el=id=>document.getElementById(id);
+let index=0;
+function render(){
+ const t=tasks[index];
+ el("count").textContent=t.section+" · задание "+(index+1)+" из "+tasks.length;
+ el("title").textContent=t.title;
+ el("desc").textContent=t.description;
+ el("task").textContent=t.levels[Number(el("level").value)];
+ el("feedback").textContent="";
+ el("cards").replaceChildren();
+ for(const choice of t.choices){
+  const button=document.createElement("button");
+  button.type="button";button.className="pic";button.setAttribute("aria-label",choice);
+  const icon=document.createElement("span");icon.className="drawing";icon.setAttribute("aria-hidden","true");icon.textContent=pictures[choice]||"●";
+  const label=document.createElement("span");label.textContent=choice;button.append(icon,label);
+  button.addEventListener("click",()=>{
+    for(const node of el("cards").children){node.classList.remove("picked");node.setAttribute("aria-pressed","false")}
+    button.classList.add("picked");button.setAttribute("aria-pressed","true");
+    el("feedback").textContent="Выбрано: "+choice;
+  });
+  button.setAttribute("aria-pressed","false");el("cards").append(button);
+ }
+ for(const [i,button] of [...el("nav").children].entries()){button.classList.toggle("active",i===t.sectionIndex)}
+ el("note").value="";
+}
+function jump(step){index=(index+step+tasks.length)%tasks.length;render();window.scrollTo({top:0,behavior:"smooth"})}
+sections.forEach((section,i)=>{
+ const b=document.createElement("button");b.type="button";b.textContent=(i+1)+". "+section[0];
+ b.addEventListener("click",()=>{index=i*2;render()});
+ el("nav").append(b);
+});
+el("prev").addEventListener("click",()=>jump(-1));
+el("next").addEventListener("click",()=>jump(1));
+el("reset").addEventListener("click",render);
+el("level").addEventListener("change",render);
+el("mode").addEventListener("click",()=>{
+ const active=document.body.classList.toggle("child");
+ el("mode").textContent=active?"Режим педагога":"Режим ребёнка";
+});
+el("speak").addEventListener("click",()=>{
+ if(!("speechSynthesis" in window)){alert("Озвучивание не поддерживается этим браузером.");return}
+ speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(el("task").textContent);
+ utterance.lang="ru-RU";utterance.rate=.85;speechSynthesis.speak(utterance);
+});
+el("save").addEventListener("click",()=>{
+ const t=tasks[index];
+ const content=[t.section,t.title,"Уровень: "+(Number(el("level").value)+1),"Наблюдение:",el("note").value].join("\n");
+ const url=URL.createObjectURL(new Blob([content],{type:"text/plain;charset=utf-8"}));
+ const link=document.createElement("a");link.href=url;link.download="nablyudenie.txt";
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+render();
+</script></body></html>
